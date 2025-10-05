@@ -1,0 +1,30 @@
+# Ignore node_modules (will be rebuilt inside Docker)
+**/node_modules
+!**/package.json
+!**/pnpm-lock.yaml
+
+# Build and cache folders
+**/.turbo
+**/dist
+**/build
+**/coverage
+
+# Local files and configs
+.git
+.gitignore
+Dockerfile
+docker-compose.yml
+.env
+.env.local
+.env.development
+.env.production
+
+# IDE / OS junk
+.vscode
+.idea
+.DS_Store
+*.log
+
+# Optional — if you have local dev data
+tmp
+logs

@@ -1,0 +1,54 @@
+# ==========================
+# 1. Base stage
+# ==========================
+FROM node:20-alpine AS base
+
+# Enable pnpm (Turborepo recommends pnpm)
+ENV PNPM_HOME="/pnpm"
+ENV PATH="$PNPM_HOME:$PATH"
+
+RUN apk add --no-cache libc6-compat && \
+    corepack enable && \
+    pnpm install turbo --global
+
+WORKDIR /app
+
+# ==========================
+# 2. Prune the repo for the web app
+# ==========================
+FROM base AS pruner
+
+COPY . .
+
+# Replace "web" with your actual Vite app name inside turbo.json
+RUN turbo prune --scope=web --docker
+
+# ==========================
+# 3. Builder
+# ==========================
+FROM base AS builder
+
+WORKDIR /app
+
+# Copy pruned files
+COPY --from=pruner /app/out/json/ ./
+RUN pnpm install
+
+COPY --from=pruner /app/out/full/ ./
+
+# Build the Vite app
+RUN pnpm turbo run build --filter=web
+
+# ==========================
+# 4. Runtime (Nginx)
+# ==========================
+FROM nginx:alpine AS runner
+
+# Copy build output
+COPY --from=builder /app/apps/web/dist /usr/share/nginx/html
+
+# Expose default port
+EXPOSE 80
+
+# Start Nginx
+CMD ["nginx", "-g", "daemon off;"]
